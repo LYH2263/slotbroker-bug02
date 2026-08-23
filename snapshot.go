@@ -12,13 +12,18 @@ type Snapshot struct {
 	Waiting []WaitTicket `json:"waiting"`
 }
 
+// Snapshot 返回当前状态的值快照。
+//
+// 切片在每次调用时重新构建，调用方对返回切片的任何修改
+// 都不会回写到经纪内部状态，反之亦然。绝不向外部共享内部切片。
 func (b *Broker) Snapshot() Snapshot {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.snapCache.Pools != nil {
-		return b.snapCache
+	snap := Snapshot{
+		Pools:   make([]PoolInfo, 0, len(b.pools)),
+		Leases:  make([]Lease, 0, len(b.leases)),
+		Waiting: make([]WaitTicket, 0),
 	}
-	snap := Snapshot{Pools: make([]PoolInfo, 0)}
 	for name, p := range b.pools {
 		info := p.Info()
 		info.Waiting = b.waitQueues[name].Len()
@@ -28,8 +33,7 @@ func (b *Broker) Snapshot() Snapshot {
 	for _, lr := range b.leases {
 		snap.Leases = append(snap.Leases, *lr.view())
 	}
-	b.snapCache = snap
-	return b.snapCache
+	return snap
 }
 
 func (b *Broker) ExportJSON(path string) error {

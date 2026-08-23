@@ -25,7 +25,6 @@ type Broker struct {
 	sweepEvery time.Duration
 	nextLease  uint64
 	nextTicket uint64
-	snapCache  Snapshot
 }
 
 // New 构造经纪实例。
